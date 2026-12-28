@@ -56,7 +56,7 @@ opened by nothing but that package's own suite.
 
 ```toml
 name = "hyz-is/arandu-markdown"
-framework = ">= 0.66"
+framework = ">= 0.71"
 profiles = ["conventional", "performance"]
 
 [permissions]

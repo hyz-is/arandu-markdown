@@ -23,6 +23,9 @@
 //	module.go  -> registration and the one entry point, Render
 //	config.go  -> what the application passes in
 //	render.go  -> the allowlist and the rewrite
+//	handlers.go -> the preview of the editor
+//	assets.go  -> the script of the editor
+//	components -> Editor, the field a body is written in
 //
 // An application builds it once in bootstrap/app.go and registers it there.
 // There is no service provider, no container and no discovery.
@@ -30,9 +33,11 @@ package markdown
 
 import (
 	"html/template"
+	"net/http"
 
 	"github.com/arandu-io/framework/foundation"
 	fhttp "github.com/arandu-io/framework/http"
+	"github.com/arandu-io/hesape/http/middleware"
 )
 
 // Module is what the application registers, and what renders a body.
@@ -72,13 +77,35 @@ func New(cfg Config) (*Module, error) {
 // Name is the module identifier: a lowercase slug, stable, no spaces.
 func (m *Module) Name() string { return "markdown" }
 
-// Routes registers nothing.
+// PreviewRoute is the name of the preview route.
+const PreviewRoute = "markdown.preview"
+
+// Routes registers the preview of the editor at Config.PreviewPath, and nothing
+// when it is empty.
 //
-// A body reaches a page through the application's own controller, which already
-// holds the Grant that decided whether the reader may see the entry it belongs
-// to. A route here would render text for anybody who sent some, with no entry
-// and no Grant behind it.
-func (m *Module) Routes(*fhttp.Router) {}
+// The body of a stored entry still reaches a page through the application's own
+// controller, which holds the Grant that decided whether the reader may see it.
+// The preview reads no entry: it answers the text it was sent, rendered.
+func (m *Module) Routes(r *fhttp.Router) {
+	if m.cfg.PreviewPath == "" {
+		return
+	}
+	guards := []fhttp.Middleware{middleware.LimitBodySize(m.cfg.MaxPreviewBytes)}
+	for _, mw := range m.cfg.Middleware {
+		guards = append(guards, mw)
+	}
+	r.Group("", guards...).Action(http.MethodPost, m.cfg.PreviewPath, m.preview).Name(PreviewRoute)
+}
+
+// PreviewURL is the address of the preview, for EditorProps.Preview, and empty
+// when Config.PreviewPath is. It is safe on a nil module, so a caller whose
+// renderer is optional hands on what it has.
+func (m *Module) PreviewURL() string {
+	if m == nil {
+		return ""
+	}
+	return m.cfg.PreviewPath
+}
 
 // Document is a rendered body.
 type Document struct {

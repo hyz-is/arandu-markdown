@@ -42,6 +42,19 @@ jobs:
       - name: build
         run: go build ./...
 
+      # The compiled components are committed, and a stale one ships: go get has
+      # no build step, so what is in the repository is what every project
+      # imports.
+      - name: the compiled components are the ones in the tree
+        run: |
+          go install github.com/arandu-io/aru@latest
+          "$(go env GOPATH)/bin/aru" view:build
+          if [ -n "$(git status --porcelain components)" ]; then
+            echo "the committed components do not match their sources:"
+            git --no-pager diff --stat components
+            exit 1
+          fi
+
       - name: vet
         run: go vet ./...
 

@@ -1,0 +1,17 @@
+{
+    "editor": {
+        "write": "Write",
+        "preview": "Preview",
+        "tabs": "Write or preview",
+        "toolbar": "Text formatting",
+        "bold": "Bold",
+        "italic": "Italic",
+        "bullets": "List",
+        "numbers": "Numbered list",
+        "link": "Link",
+        "quote": "Quote",
+        "sample_text": "text",
+        "empty": "Nothing to show yet. Write the message and come back.",
+        "failed": "The preview could not be shown. Your text is still under “Write”."
+    }
+}

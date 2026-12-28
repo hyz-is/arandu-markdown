@@ -1,6 +1,6 @@
 ---
 name: markdown-module
-description: Change what this Arandu package's renderer writes. Use when the request is to "allow an element", "keep an attribute", "support iframes", "allow images from another host", "add a class to code blocks", "change heading ids", "list h4 in the table of contents", "add a config option", "make it configurable", "the renderer drops my tag", "a link disappeared", or when a change touches render.go, config.go or module.go. Covers the allowlist and why it only follows str.Markdown, destinations, heading ids, the settings, and why there is no route.
+description: Change what this Arandu package's renderer writes. Use when the request is to "allow an element", "keep an attribute", "support iframes", "allow images from another host", "add a class to code blocks", "change heading ids", "list h4 in the table of contents", "add a config option", "make it configurable", "the renderer drops my tag", "a link disappeared", or when a change touches render.go, config.go or module.go. Covers the allowlist and why it only follows str.Markdown, destinations, heading ids, the settings, and why the preview is the only route.
 license: MIT
 ---
 
@@ -60,14 +60,14 @@ version while the major is 0.
 
 ## Configuration
 
-`Config` has six fields, validated by `New` and defaulted by `withDefaults`
+`Config` is validated by `New` and defaulted by `withDefaults`
 after validation, never before. A new field is a new thing every installer has
 to understand, and a switch that widens the allowlist is refused: a list each
 installer can widen is a list nobody can audit.
 
-## No route, no table
+## One route, opt-in, and no table
 
-`Routes` registers nothing. A body reaches a page through the controller that
-authorized its entry; a preview endpoint here would render text for anybody,
-with no entry and no Grant behind it. A route or a table would also change
-`arandu.mod.toml`, and the audit suite says so.
+`Routes` registers the editor's preview at `Config.PreviewPath`, and nothing
+when it is empty. The preview answers the text it was sent and reads no entry: a
+stored body still reaches a page through the controller that authorized it. A
+table would change `arandu.mod.toml`, and the audit suite says so.

@@ -60,10 +60,9 @@ range, a reserved id no heading could take, an image origin that is not a
 bare `https://` origin, a `LinkRel` naming a link type outside its list, or an
 `Images` mode that is not one of the two is refused where it is written.
 
-Registering it adds no route, no table and no background loop. It serves no
-route on purpose: a body reaches a page through the controller that authorized
-the entry it belongs to, and a route here would render text for anybody who
-sent some.
+Registering it adds no table and no background loop, and no route unless
+`PreviewPath` names one. A stored body reaches a page through the controller
+that authorized the entry it belongs to.
 
 ## Render
 
@@ -81,6 +80,35 @@ doc.Minutes  // reading time at Config.WordsPerMinute, 0 for an empty body
 
 `Render` never fails and is a pure function of the source and the
 configuration, so the result may be cached by the source.
+
+## The editor
+
+`components.Editor` is a textarea with a formatting toolbar and a preview. It
+takes the fields of Kyse's `Textarea`, so a view changes the name of the call:
+
+```go
+{!! mdcomponents.Editor(mdcomponents.EditorProps{
+	Name: "body", Label: "Mensagem", Rows: 6, Required: true, Page: .Form(),
+	Preview: .PreviewURL, Labels: .EditorLabels,
+}) !!}
+```
+
+The preview is served by the module, when the application names its address in
+`bootstrap/app.go`:
+
+```go
+md, err := markdown.New(markdown.Config{
+	PreviewPath: "/painel/previa",
+	Middleware:  []func(http.Handler) http.Handler{middleware.RequireAuth(sessions)},
+})
+```
+
+The handler hands `md.PreviewURL()` and `md.Labels()` to the view. The route
+takes a `POST` under the application's CSRF check, reads at most
+`MaxPreviewBytes` (128 KiB by default), answers what `Render` writes and keeps
+nothing. With `Preview` empty there are no tabs, and without a script there is
+the textarea alone. Style the preview through `Parts["content"]`, with the class
+the page gives a rendered body.
 
 ## What comes out
 
@@ -110,6 +138,10 @@ of wondering where it went.
 | `WordsPerMinute` | `200` | The reading speed `Minutes` is measured at |
 | `LinkRel` | none | The `rel` every link to an `http(s)` address carries, out of `external`, `nofollow`, `noopener`, `noreferrer`, `sponsored` and `ugc` — `"noopener nofollow ugc"` for a body visitors wrote. Same-site paths, `#` anchors and `mailto:` never carry it: there is no other site for it to describe, and a `nofollow` on the site's own pages tells a crawler to skip them. Empty writes no `rel` |
 | `Images` | `ImagesAllowedOrigins` | `ImagesNone` draws no image at all: each one, same-site paths included, is written as its description, as text. For a body nobody vetted, where a picture is a request the reader's browser makes to an address the author chose. `New` refuses it together with `ImageOrigins`, which would then allow nothing |
+| `PreviewPath` | none | Where the editor's preview is served. Empty registers no route |
+| `Middleware` | none | Runs on the preview route, in order: `RequireAuth`, when only people signed in write |
+| `MaxPreviewBytes` | 128 KiB | The largest request the preview reads; a larger one is answered 413 |
+| `Locale`, `Translator` | `pt-BR`, none | The language of the editor's words, and the application's catalogue, asked first |
 
 ## Cost
 

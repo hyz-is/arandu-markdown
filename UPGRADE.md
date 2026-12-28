@@ -1,5 +1,14 @@
 # Upgrade Guide
 
+## v0.5.0
+
+Nothing to change in code that calls this package: rendering is untouched, and
+the module still registers no route until `Config.PreviewPath` names one. The
+floor is Framework v0.71.0, Hesape v0.109.0 and Kyse v0.53.1.
+
+To write in the editor, name the preview and change `Textarea` to `Editor` in
+the view; see "The editor" in the README.
+
 ## v0.4.0
 
 Go 1.26.10 is the floor: `go.mod` declares `go 1.26.10`, because every

@@ -65,15 +65,19 @@ this one must prove about itself it proves in its own suite or nowhere.
 
 | | measured with |
 | --- | --- |
-| 3 Go files, one per role, all in one package at the root | `grep -l '^package markdown' *.go` |
-| 5 test files, one of them a fuzz target | `find tests -name '*_test.go'` |
-| 0 routes, 0 tables, 0 capabilities | `module.go`, `arandu.mod.toml` |
-| 3 direct dependencies: `framework`, `hesape`, `golang.org/x/net` | `go list -m -f '{{if and (not .Indirect) (not .Main)}}{{.Path}} {{.Version}}{{end}}' all` |
+| 6 Go files, one per role, all in one package at the root | `grep -l '^package markdown' *.go` |
+| 7 test files, one of them a fuzz target | `find tests -name '*_test.go'` |
+| 1 opt-in route, 0 tables, 0 capabilities | `module.go`, `arandu.mod.toml` |
+| 4 direct dependencies: `framework`, `hesape`, `kyse`, `golang.org/x/net` | `go list -m -f '{{if and (not .Indirect) (not .Main)}}{{.Path}} {{.Version}}{{end}}' all` |
 
 ```
 module.go   registration, Document and Heading, and the one entry point
 config.go   what the application passes in
 render.go   the allowlist and the rewrite
+handlers.go the preview of the editor
+assets.go   the script of the editor
+translation.go  the editor's words, over resources/lang
+components/ Editor and its two halves, one .kyse.go each, compiled beside it
 ```
 
 ## What does not exist here, on purpose
@@ -84,7 +88,7 @@ render.go   the allowlist and the rewrite
 | a sanitizer library | `golang.org/x/net/html`'s tokenizer and a closed list written out in `render.go`. The list is what `str.Markdown` emits and nothing else, so it is short enough to read whole |
 | stripping a tag that is not on the list | showing it as the text it was. An author who pasted an iframe sees the tag in the preview instead of wondering where it went |
 | an option per element, per attribute, per scheme | six settings in `Config`. The allowlist is not configurable: a list each installer can widen is a list nobody can audit |
-| a route that renders a body | nothing. A body reaches a page through the controller that authorized its entry; a route here would render text for anybody |
+| a route that renders a stored body | nothing. It reaches a page through the controller that authorized its entry; the preview only answers the text it was sent |
 | a cache | the caller's. `Render` is a pure function of the source and the configuration |
 
 ## The four properties

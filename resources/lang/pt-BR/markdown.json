@@ -1,0 +1,17 @@
+{
+    "editor": {
+        "write": "Escrever",
+        "preview": "Pré-visualizar",
+        "tabs": "Escrever ou pré-visualizar",
+        "toolbar": "Formatação do texto",
+        "bold": "Negrito",
+        "italic": "Itálico",
+        "bullets": "Lista",
+        "numbers": "Lista numerada",
+        "link": "Link",
+        "quote": "Citação",
+        "sample_text": "texto",
+        "empty": "Nada para mostrar ainda. Escreva a mensagem e volte aqui.",
+        "failed": "Não foi possível mostrar a prévia. Seu texto continua em “Escrever”."
+    }
+}

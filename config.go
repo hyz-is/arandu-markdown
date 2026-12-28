@@ -2,10 +2,13 @@ package markdown
 
 import (
 	"fmt"
+	"net/http"
 	"net/url"
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/arandu-io/hesape/translation"
 )
 
 // The defaults for the optional settings. They are constants rather than
@@ -23,6 +26,17 @@ const (
 	// speed nobody reads at is a reading time that says every body takes a
 	// minute.
 	MaxWordsPerMinute = 1000
+	// DefaultMaxPreviewBytes is the largest request the preview route reads
+	// when Config leaves MaxPreviewBytes at zero: ten thousand characters, each
+	// one at its longest once the form is encoded.
+	DefaultMaxPreviewBytes = 128 << 10
+	// MaxPreviewBytes is the ceiling Config.MaxPreviewBytes is refused above.
+	MaxPreviewBytes = 1 << 20
+	// DefaultLocale is the language of the editor when Config.Locale names
+	// none.
+	DefaultLocale = "pt-BR"
+	// FallbackLocale answers every line the locale in use does not have.
+	FallbackLocale = "en"
 )
 
 // Config is what the application passes when it builds the renderer.
@@ -76,6 +90,29 @@ type Config struct {
 	// Images is what an image in a body becomes. Empty means
 	// ImagesAllowedOrigins.
 	Images ImageMode
+
+	// PreviewPath is where the preview of the editor is served, such as
+	// "/painel/previa". Empty registers no route, and an editor given no
+	// address draws no preview tab.
+	//
+	// The route takes a POST with the text and answers the HTML Render writes
+	// for it. It reads no record and keeps nothing.
+	PreviewPath string
+
+	// Middleware runs on the preview route, in order. It is where the
+	// application puts RequireAuth when only people signed in write.
+	Middleware []func(http.Handler) http.Handler
+
+	// MaxPreviewBytes is the largest request body the preview route reads, and
+	// a larger one is answered 413. Zero means DefaultMaxPreviewBytes.
+	MaxPreviewBytes int64
+
+	// Translator is the application's own catalogue, asked for the editor's
+	// words before the one this package ships. Nil asks only the shipped one.
+	Translator *translation.Translator
+
+	// Locale is the language of the editor's words. Empty means DefaultLocale.
+	Locale string
 }
 
 // ImageMode is what an image in a body becomes.
@@ -126,6 +163,19 @@ func (c Config) Validate() error {
 	if _, err := linkRel(c.LinkRel); err != nil {
 		return err
 	}
+	if c.PreviewPath != "" {
+		if err := validateRoutePath(c.PreviewPath); err != nil {
+			return err
+		}
+	}
+	for i, mw := range c.Middleware {
+		if mw == nil {
+			return fmt.Errorf("markdown: Config.Middleware[%d] is nil", i)
+		}
+	}
+	if c.MaxPreviewBytes < 0 || c.MaxPreviewBytes > MaxPreviewBytes {
+		return fmt.Errorf("markdown: Config.MaxPreviewBytes is %d, and has to be between 0 and %d, where 0 means %d", c.MaxPreviewBytes, MaxPreviewBytes, DefaultMaxPreviewBytes)
+	}
 	switch c.Images {
 	case "", ImagesAllowedOrigins:
 	case ImagesNone:
@@ -135,6 +185,22 @@ func (c Config) Validate() error {
 	default:
 		return fmt.Errorf("markdown: Config.Images is %q, and has to be %q, %q, or empty for %q", c.Images, ImagesAllowedOrigins, ImagesNone, ImagesAllowedOrigins)
 	}
+	return nil
+}
+
+// validateRoutePath asks the standard library to parse the exact pattern Routes
+// registers. ServeMux panics on one it cannot take, so that panic is turned into
+// a configuration error before the application's router is touched.
+func validateRoutePath(path string) (err error) {
+	if path[0] != '/' || strings.ContainsAny(path, "{}") {
+		return fmt.Errorf("markdown: Config.PreviewPath is %q, and has to be a path that starts with / and has no parameter", path)
+	}
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			err = fmt.Errorf("markdown: Config.PreviewPath %q cannot be registered as a route path", path)
+		}
+	}()
+	http.NewServeMux().Handle(http.MethodPost+" "+path, http.NotFoundHandler())
 	return nil
 }
 
@@ -184,6 +250,12 @@ func (c Config) withDefaults() Config {
 	}
 	if c.Images == "" {
 		c.Images = ImagesAllowedOrigins
+	}
+	if c.MaxPreviewBytes == 0 {
+		c.MaxPreviewBytes = DefaultMaxPreviewBytes
+	}
+	if c.Locale == "" {
+		c.Locale = DefaultLocale
 	}
 	c.LinkRel, _ = linkRel(c.LinkRel)
 	return c

@@ -25,10 +25,10 @@ func TestTheModuleIsRegisteredAsAModule(t *testing.T) {
 	}
 }
 
-// TestTheModuleServesNoRoute holds the reason Routes is empty: a body reaches
-// a page through the controller that authorized its entry, and a route here
-// would render text for anybody, with no entry behind it.
-func TestTheModuleServesNoRoute(t *testing.T) {
+// TestTheModuleServesNoRouteUnlessAsked holds the default: a stored body reaches
+// a page through the controller that authorized its entry, and the preview is
+// there only for an application that names its address.
+func TestTheModuleServesNoRouteUnlessAsked(t *testing.T) {
 	t.Parallel()
 
 	m, err := markdown.New(markdown.Config{})

@@ -10,6 +10,25 @@ a release is corrected by another release and never by moving a tag.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-28
+
+### Added
+
+- `components.Editor`: a textarea for Markdown with a formatting toolbar and a
+  preview, in the shape of a Kyse component. It takes every field of
+  `TextareaProps`, plus `Preview` and `Labels`, and without a script it is the
+  textarea alone.
+- `Config.PreviewPath`, `Config.Middleware` and `Config.MaxPreviewBytes`: an
+  opt-in `POST` route (`markdown.preview`) that answers the sanitized HTML of
+  the text it was sent. Empty, the default, registers no route.
+- `Config.Locale` and `Config.Translator`, for the editor's words, shipped in
+  `pt-BR` and `en`.
+
+### Changed
+
+- Require Framework `v0.71.0`, Hesape `v0.109.0` and Kyse `v0.53.1`; the
+  manifest floor is `framework = ">= 0.71"`.
+
 ## [0.4.0] - 2026-10-25
 
 ### Changed
